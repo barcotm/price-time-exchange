@@ -1,42 +1,73 @@
 # Price-Time Exchange
 
-Make a project for my Low-Latency Order Matching Engine (Java, PostgreSQL, Python, Maven, JDBC): both in one site — a showcase page with the live demo built in, and also display the entire codebase in it for perusing in an organized fashion.
+An educational, price-time-priority limit order matching engine in Java, with an asynchronous PostgreSQL account ledger, a reproducible Python load tester, and an interactive portfolio showcase.
 
-Facts about the project (from my design so far):
+**The goal:** demonstrate how a small exchange matches orders deterministically, reserves account resources, records balanced trades, and measures its own performance.
 
-Pitch: an in-memory Java limit order book with price-time priority, and asynchronous, auditable PostgreSQL persistence.
+## Explore the project
 
-Architecture:
-- Order book: bids are a TreeMap sorted descending and asks a TreeMap sorted ascending. Each price level is a custom doubly linked FIFO queue with sentinel nodes. A HashMap from order ID to node gives O(1) lookup and cancellation. Cancelling subtracts the order's remaining quantity from the level's volume, and an empty price level is removed from the TreeMap in O(log P). Prices and quantities are integer `long` ticks, never floating point. Incoming limit orders keep matching the best opposite price while prices cross. Fills execute at the resting (maker) order's price, and any remainder rests on the book.
-- Single-producer/single-consumer RingBuffer of preallocated TradeEvent slots. Capacity is a power of two with bitmask indexing and volatile sequence cursors. `nextPublishSlot()` returns null when the buffer is full, `publish()` advances the producer, and `poll()` and `markConsumed()` serve the consumer.
-- PostgresPersistenceWorker: a background consumer that flushes a batch at 500 trades or every 10 ms. It writes the batch with JDBC batching in one transaction, rolls back on SQL errors, and advances the read cursor only after commit. It drains on shutdown.
-- PostgreSQL schema: `accounts`, `trades` and `journal_entries` tables for a double-entry ledger. Amounts are integers. The schema has nonnegative balance and positive trade checks, foreign keys and indexes.
-- TCP server (ProtocolHandler + Main) on port 9999 by default. It uses `TCP_NODELAY` and newline-delimited CSV with exactly one response per request. Requests are `LIMIT,{order_id},{user_id},{side},{price},{quantity}` and `CANCEL,{order_id}`. Responses are `OK,REST`, `OK,FILL` (with fill quantity), `OK,CANCEL` or `REJECT` with a reason, and each response echoes the order ID.
-- Python `benchmark.py`: a TCP load tester with CLI host/port/warm-up/order counts. It generates Gaussian synthetic limit and cancel traffic, verifies echoed IDs, and detects stream desync. It reports throughput and p50/p95/p99/p99.9 latency, and counts only completed operations on partial runs. `test_benchmark.py` is a unittest suite for parsing, ID mismatches, malformed responses and partial-run metrics.
-- Build: Maven with Java 17, a pom.xml (PostgreSQL JDBC, HikariCP, SLF4J, JUnit 5, Shade plugin for an executable JAR), plus a README.
-- Files: Side, Order, OrderNode, PriceLevel, OrderBook, Trade, TradeEvent, RingBuffer, PostgresPersistenceWorker, ProtocolHandler, Main (packages such as com.engine and com.engine.buffer), schema.sql, benchmark.py, test_benchmark.py, pom.xml, README.md.
+| Part | What it demonstrates |
+| --- | --- |
+| Java reference engine | TreeMap price levels, FIFO queues, HashMap order lookup, integer arithmetic, bounded single-producer/single-consumer buffer |
+| PostgreSQL ledger | Atomic trade and account updates; four signed journal entries per fill; append-only history, reconciliation and idempotent retries |
+| Python benchmark | Seeded synthetic traffic, validated TCP responses, throughput and latency percentiles, JSON and per-request CSV exports |
+| Web showcase | Independent interactive browser simulation with order book, trades, open orders, account balances, journal, source explorer and measured results |
 
-All code must be thoroughly commented so someone could follow along even without knowing what the project is about.
+The browser demo runs in TypeScript, not Java. It never connects to the local TCP service or PostgreSQL. The runnable reference engine was originally reconstructed from Barcot's supplied architecture; it is deliberately separate from the showcase.
 
-Honesty constraints: no benchmark has been run yet, so show benchmark results as placeholders to fill in, never invented numbers. The persistence worker currently inserts only trade rows, not balanced journal entries, and Main doesn't start the worker yet. Don't present those as finished.
+## Run the showcase
 
-This project was built with [Lovable](https://lovable.dev).
+Install Git and Node.js 22.12+ (Node 24 LTS is recommended), then:
 
-## Build with Lovable
+```sh
+git clone https://github.com/barcotm/price-time-exchange-1aba169c.git
+cd price-time-exchange-1aba169c
+npm install --package-lock=false
+npm run dev
+```
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/21dd140f-b87a-4198-86dd-cb462860dd9b).
+Open the local URL printed by Vite. No database, Java, or credentials are required for the showcase. This repository also includes a Bun lockfile; alternatively use `bun install --frozen-lockfile` and `bun run dev`.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+```sh
+npm test
+npx tsc --noEmit
+npm run build
+```
+
+## Run the actual matching engine
+
+Install a **full JDK 17 or newer**, Maven 3.9+, and Python 3.10+. Install Docker Desktop (or PostgreSQL 17 locally) only if you want the database-backed mode.
+
+```sh
+cd reference-engine
+mvn clean package
+java -jar target/matching-engine-1.0-SNAPSHOT.jar 9999 --memory
+```
+
+In another terminal, run `python benchmark.py --mode memory --warm-up 2000 --orders 10000 --seed 42` from `reference-engine/`. On Windows, use `py` if `python` is not on your PATH.
+
+For the **full ledger**, [follow the PostgreSQL setup and detailed walkthrough](reference-engine/README.md). It covers the TCP protocol, Docker, inspecting the ledger, automated tests, and replicating measurements.
+
+## Measured results
+
+Six runs on a shared Linux environment, three per mode, 10,000 measured requests per run after 2,000 warm-up requests. Same synthetic traffic (seed 42), sequential TCP on localhost. Medians of individual runs:
+
+| Metric | Memory only | PostgreSQL enabled |
+| --- | ---: | ---: |
+| Completed requests/sec | 28,654 | 24,121 |
+| p50 round-trip latency (µs) | 27.32 | 34.21 |
+| p95 (µs) | 61.03 | 65.87 |
+| p99 (µs) | 121.92 | 122.34 |
+| p99.9 (µs) | 344.48 | 350.18 |
+
+Each run completed all 10,000 responses, with 8,775 accepted and 1,225 expected missing-order cancellation rejections. Each PostgreSQL run persisted 7,826 trades (including warm-up), 31,304 journal entries, and zero unbalanced trades or unreconciled accounts. Median database-mode shutdown, including draining queued writes, was 6.948 seconds. **Response throughput is not durable-commit throughput.** These are local experiments, not production claims.
+
+See [all six run summaries and methodology](reference-engine/benchmark-results.json) and the [benchmark script](reference-engine/benchmark.py).
+
+## Scope and limitations
+
+One asset, eight funded demo accounts, one matching thread, one active TCP client, no authentication or real-money activity. The book and open-order reservations are volatile. PostgreSQL durably records committed executions and balances; a crash can lose queued fills, and restarting does not restore open orders. Graceful shutdown attempts to drain all queued events. This is a portfolio-scale system, not a production exchange.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+This project was started with [Lovable](https://lovable.dev/projects/21dd140f-b87a-4198-86dd-cb462860dd9b). Changes to the connected branch sync back to Lovable. Keep the web app and reference engine separate and avoid rewriting published history.

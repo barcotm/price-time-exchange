@@ -1,6 +1,6 @@
 """Parser/metrics correctness checks, not performance measurements."""
 import unittest
-from benchmark import parse_response, metrics, percentile
+from benchmark import parse_response, metrics, percentile, workload
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -28,6 +28,15 @@ class BenchmarkTests(unittest.TestCase):
     def test_no_completed_samples(self):
         self.assertIsNone(percentile([], 99))
         self.assertEqual(metrics([], 0)['throughput'], 0)
+
+    def test_workload_reproducible_and_no_self_trades(self):
+        first = list(workload(100, 42))
+        self.assertEqual(first, list(workload(100, 42)))
+        self.assertNotEqual(first, list(workload(100, 43)))
+        for request, _ in first:
+            fields = request.strip().split(',')
+            if fields[0] == 'LIMIT':
+                self.assertEqual(fields[2], '1' if fields[3] == 'BUY' else '2')
 
     def test_interpolation(self):
         self.assertAlmostEqual(percentile([10, 20], 99.9), 19.99)

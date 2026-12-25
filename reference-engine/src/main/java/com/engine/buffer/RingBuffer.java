@@ -11,6 +11,8 @@ public final class RingBuffer {
         for (int i = 0; i < capacity; i++) slots[i] = new TradeEvent();
     }
     public int available() { return slots.length - (int)(written - consumed); }
+    /** Producer-side occupancy, or a diagnostic snapshot after producer stops. */
+    public int pending() { return slots.length - available(); }
     public TradeEvent nextPublishSlot() {
         return available() == 0 ? null : slots[(int)written & mask];
     }
@@ -20,6 +22,7 @@ public final class RingBuffer {
     /** Peek into a transaction batch without releasing its uncommitted slots. */
     public TradeEvent poll(int offset) {
         if (offset < 0) throw new IllegalArgumentException("Negative offset");
+        if (offset >= slots.length) return null; // no batch may peek beyond the ring
         long sequence = consumed + offset;
         return sequence < written ? slots[(int)sequence & mask] : null;
     }
