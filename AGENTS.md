@@ -32,3 +32,4 @@ use the editor.
 ## Project architecture
 - Keep the Java/Python/Maven reference project in `reference-engine/`, separate from the TanStack web app, because it is educational source and not a hosted JVM service.
 - Keep the browser matching simulator in a client-safe, independently tested module; never imply it connects to the reference TCP engine or PostgreSQL.
+- Keep the code guide as a stateless question-and-answer panel over the fixed public reference corpus; server-only Gateway streaming validates file paths, line ranges and exact quotes before returning answers, so secrets and unverifiable references never reach the explorer.

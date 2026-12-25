@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -33,6 +33,8 @@ import {
   type Fill,
 } from "../lib/engine";
 import { sourceFiles } from "../lib/source-code";
+import { CodeGuide } from "../components/code-guide";
+import type { GuideReference } from "../lib/code-guide";
 import results from "../../reference-engine/benchmark-results.json";
 
 export const Route = createFileRoute("/")({
@@ -817,6 +819,13 @@ function SourceBrowser() {
     sourceFiles[0]!;
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
+  const [reference, setReference] = useState<GuideReference | null>(null);
+  const codeRef = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    if (reference?.path === selected.path) {
+      codeRef.current?.querySelector(`[data-line="${reference.start}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [reference, selected.path]);
   const query = search.q ?? "";
   const filtered = sourceFiles.filter((f) => f.path.toLowerCase().includes(query.toLowerCase()));
   const groups = [...new Set(sourceFiles.map((f) => f.group))];
@@ -845,6 +854,7 @@ function SourceBrowser() {
         Browse the actual Java, SQL, Python and test files. Start with OrderBook.java, then
         AccountLedger.java and the persistence worker.
       </p>
+      <div className="source-guide-layout">
       <div className="source-window">
         <aside className="file-sidebar">
           <div className="explorer-title">
@@ -897,6 +907,7 @@ function SourceBrowser() {
                       title={file.path}
                       className={selected.path === file.path ? "selected" : ""}
                       onClick={() => {
+                        setReference(null);
                         setCopied(false);
                         setCopyError(false);
                         void navigate({
@@ -935,10 +946,10 @@ function SourceBrowser() {
             <span>{selected.path}</span>
           </div>
           {copyError && <p role="alert">Clipboard unavailable. Select and copy the code below.</p>}
-          <pre className="code-content" aria-label={`Source of ${selected.name}`}>
+          <pre ref={codeRef} className="code-content" aria-label={`Source of ${selected.name}`}>
             <code>
               {selected.content.split("\n").map((line, i) => (
-                <div className="code-line" key={i}>
+                <div data-line={i + 1} className={`code-line${reference?.path === selected.path && i + 1 >= reference.start && i + 1 <= reference.end ? " cited-line" : ""}`} key={i}>
                   <span className="line-number">{i + 1}</span>
                   <span
                     className={
@@ -966,6 +977,13 @@ function SourceBrowser() {
             </span>
           </div>
         </div>
+      </div>
+      <CodeGuide file={selected} onReference={(ref) => {
+        setReference(ref);
+        setCopied(false);
+        setCopyError(false);
+        void navigate({ to: ".", search: (prev) => ({ ...prev, file: ref.path, q: "" }), replace: true, resetScroll: false });
+      }} />
       </div>
       <div className="source-note">
         <Braces size={15} />

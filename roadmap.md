@@ -1,5 +1,9 @@
 # Project status
 
+## Current request
+- Add the AI Gateway question-and-answer guide beside the explorer.
+- Verify real file/line references, unsupported answers, error recovery and desktop/mobile use.
+
 ## Implemented
 - Price-time-priority matching, full account reservations, settlement and cancellation.
 - Separate browser simulator with order, trade, account and journal views.
