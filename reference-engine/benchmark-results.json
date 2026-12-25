@@ -1,0 +1,269 @@
+{
+  "date": "2026-12-24",
+  "environment": {
+    "host": "Shared Linux x86_64 execution environment (hardware not independently characterized)",
+    "java": "OpenJDK 21.0.13.1, Java 17 source/target",
+    "python": "3.12.16",
+    "postgres": "17.11",
+    "jvm_flags": "-Xms128m -Xmx512m",
+    "network": "Localhost, single sequential TCP connection, TCP_NODELAY"
+  },
+  "workload": {
+    "seed": 42,
+    "warm_up": 2000,
+    "measured_requests": 10000,
+    "runs_per_mode": 3,
+    "description": "Gaussian synthetic prices and quantities, approximately 15% cancellation attempts; fresh engine and database per run."
+  },
+  "modes": {
+    "memory": {
+      "median": {
+        "completed": 10000,
+        "throughput": 28654.38,
+        "p50": 27.32,
+        "p95": 61.03,
+        "p99": 121.92,
+        "p99.9": 344.48,
+        "elapsed_seconds": 0.35,
+        "accepted": 8775
+      },
+      "throughput_range": [
+        28008.59,
+        31704.91
+      ],
+      "median_shutdown_seconds": 0.032,
+      "runs": [
+        {
+          "mode": "memory",
+          "seed": 42,
+          "warm_up": 2000,
+          "requested": 10000,
+          "metrics": {
+            "completed": 10000,
+            "throughput": 31704.905049059184,
+            "p50": 25.889,
+            "p95": 51.316999999999986,
+            "p99": 99.00601,
+            "p99.9": 294.6962640000019,
+            "elapsed_seconds": 0.3154086089999737,
+            "accepted": 8775
+          },
+          "statuses": {
+            "REJECT": 1225,
+            "FILL": 3588,
+            "REST": 4915,
+            "CANCEL": 272
+          },
+          "rejections": {
+            "NOT_FOUND": 1225
+          },
+          "failure": null,
+          "client": {
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "python": "3.12.16"
+          },
+          "account_1_before_shutdown": "OK,ACCOUNT,1,998803095058,275800236,100119691,0",
+          "shutdown_seconds": 0.03179940500001521
+        },
+        {
+          "mode": "memory",
+          "seed": 42,
+          "warm_up": 2000,
+          "requested": 10000,
+          "metrics": {
+            "completed": 10000,
+            "throughput": 28654.37742694687,
+            "p50": 27.3155,
+            "p95": 61.033999999999956,
+            "p99": 121.92250000000004,
+            "p99.9": 344.4760730000031,
+            "elapsed_seconds": 0.34898681799995757,
+            "accepted": 8775
+          },
+          "statuses": {
+            "REJECT": 1225,
+            "FILL": 3588,
+            "REST": 4915,
+            "CANCEL": 272
+          },
+          "rejections": {
+            "NOT_FOUND": 1225
+          },
+          "failure": null,
+          "client": {
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "python": "3.12.16"
+          },
+          "account_1_before_shutdown": "OK,ACCOUNT,1,998803095058,275800236,100119691,0",
+          "shutdown_seconds": 0.031986413000026914
+        },
+        {
+          "mode": "memory",
+          "seed": 42,
+          "warm_up": 2000,
+          "requested": 10000,
+          "metrics": {
+            "completed": 10000,
+            "throughput": 28008.592386338878,
+            "p50": 28.012,
+            "p95": 62.45249999999986,
+            "p99": 133.44402000000034,
+            "p99.9": 351.08163100000826,
+            "elapsed_seconds": 0.35703329400007533,
+            "accepted": 8775
+          },
+          "statuses": {
+            "REJECT": 1225,
+            "FILL": 3588,
+            "REST": 4915,
+            "CANCEL": 272
+          },
+          "rejections": {
+            "NOT_FOUND": 1225
+          },
+          "failure": null,
+          "client": {
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "python": "3.12.16"
+          },
+          "account_1_before_shutdown": "OK,ACCOUNT,1,998803095058,275800236,100119691,0",
+          "shutdown_seconds": 0.03207186899999215
+        }
+      ]
+    },
+    "postgres": {
+      "median": {
+        "completed": 10000,
+        "throughput": 24121.28,
+        "p50": 34.21,
+        "p95": 65.87,
+        "p99": 122.34,
+        "p99.9": 350.18,
+        "elapsed_seconds": 0.41,
+        "accepted": 8775
+      },
+      "throughput_range": [
+        22396.18,
+        25431.52
+      ],
+      "median_shutdown_seconds": 6.948,
+      "runs": [
+        {
+          "mode": "postgres",
+          "seed": 42,
+          "warm_up": 2000,
+          "requested": 10000,
+          "metrics": {
+            "completed": 10000,
+            "throughput": 22396.182429161643,
+            "p50": 34.211,
+            "p95": 65.87099999999995,
+            "p99": 122.33531000000009,
+            "p99.9": 350.1814410000076,
+            "elapsed_seconds": 0.44650466799998867,
+            "accepted": 8775
+          },
+          "statuses": {
+            "REJECT": 1225,
+            "FILL": 3588,
+            "REST": 4915,
+            "CANCEL": 272
+          },
+          "rejections": {
+            "NOT_FOUND": 1225
+          },
+          "failure": null,
+          "client": {
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "python": "3.12.16"
+          },
+          "account_1_before_shutdown": "OK,ACCOUNT,1,998803095058,275800236,100119691,0",
+          "shutdown_seconds": 6.94838353199998,
+          "audit": {
+            "trades": 7826,
+            "journal_entries": 31304,
+            "unbalanced_trades": 0,
+            "unreconciled_accounts": 0
+          }
+        },
+        {
+          "mode": "postgres",
+          "seed": 42,
+          "warm_up": 2000,
+          "requested": 10000,
+          "metrics": {
+            "completed": 10000,
+            "throughput": 24121.279283623953,
+            "p50": 33.62,
+            "p95": 66.31899999999999,
+            "p99": 137.8498000000001,
+            "p99.9": 618.066018000003,
+            "elapsed_seconds": 0.41457171000001836,
+            "accepted": 8775
+          },
+          "statuses": {
+            "REJECT": 1225,
+            "FILL": 3588,
+            "REST": 4915,
+            "CANCEL": 272
+          },
+          "rejections": {
+            "NOT_FOUND": 1225
+          },
+          "failure": null,
+          "client": {
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "python": "3.12.16"
+          },
+          "account_1_before_shutdown": "OK,ACCOUNT,1,998803095058,275800236,100119691,0",
+          "shutdown_seconds": 6.584916114999942,
+          "audit": {
+            "trades": 7826,
+            "journal_entries": 31304,
+            "unbalanced_trades": 0,
+            "unreconciled_accounts": 0
+          }
+        },
+        {
+          "mode": "postgres",
+          "seed": 42,
+          "warm_up": 2000,
+          "requested": 10000,
+          "metrics": {
+            "completed": 10000,
+            "throughput": 25431.51857390626,
+            "p50": 34.251,
+            "p95": 59.3985,
+            "p99": 95.92339000000001,
+            "p99.9": 250.68783500000342,
+            "elapsed_seconds": 0.39321285400001216,
+            "accepted": 8775
+          },
+          "statuses": {
+            "REJECT": 1225,
+            "FILL": 3588,
+            "REST": 4915,
+            "CANCEL": 272
+          },
+          "rejections": {
+            "NOT_FOUND": 1225
+          },
+          "failure": null,
+          "client": {
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "python": "3.12.16"
+          },
+          "account_1_before_shutdown": "OK,ACCOUNT,1,998803095058,275800236,100119691,0",
+          "shutdown_seconds": 7.34459554,
+          "audit": {
+            "trades": 7826,
+            "journal_entries": 31304,
+            "unbalanced_trades": 0,
+            "unreconciled_accounts": 0
+          }
+        }
+      ]
+    }
+  },
+  "interpretation": "Per-run metrics are medians of three runs, not pooled percentiles. Throughput counts all completed request/response pairs, including expected NOT_FOUND cancellation rejections. PostgreSQL responses acknowledge in-memory matching, not durable commits. Shutdown time includes backlog drain and process exit. Audit counts include warm-up."
+}
