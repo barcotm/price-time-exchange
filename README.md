@@ -4,6 +4,26 @@ An educational, price-time-priority limit order matching engine in Java, with an
 
 **The goal:** demonstrate how a small exchange matches orders deterministically, reserves account resources, records balanced trades, and measures its own performance.
 
+[**Live interactive demo**](https://price-time-exchange.lovable.app) · [Engine setup and technical documentation](reference-engine/README.md)
+
+[![Exchange checks](https://github.com/barcotm/price-time-exchange-1aba169c/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/barcotm/price-time-exchange-1aba169c/actions/workflows/ci.yml)
+
+## Measured results
+
+Six runs on a shared Linux environment, three per mode, 10,000 measured requests per run after 2,000 warm-up requests. Same synthetic traffic (seed 42), sequential TCP on localhost. Medians of individual runs:
+
+| Metric | Memory only | PostgreSQL enabled |
+| --- | ---: | ---: |
+| Completed requests/sec | 28,654 | 24,121 |
+| p50 round-trip latency (µs) | 27.32 | 34.21 |
+| p95 (µs) | 61.03 | 65.87 |
+| p99 (µs) | 121.92 | 122.34 |
+| p99.9 (µs) | 344.48 | 350.18 |
+
+Each run completed all 10,000 responses, with 8,775 accepted and 1,225 expected missing-order cancellation rejections. Each PostgreSQL run persisted 7,826 trades (including warm-up), 31,304 journal entries, and zero unbalanced trades or unreconciled accounts. Median database-mode shutdown, including draining queued writes, was 6.948 seconds. **Response throughput is not durable-commit throughput.** These are local experiments, not production claims.
+
+See [all six run summaries and methodology](reference-engine/benchmark-results.json) and the [benchmark script](reference-engine/benchmark.py).
+
 ## Explore the project
 
 | Part | What it demonstrates |
@@ -14,6 +34,20 @@ An educational, price-time-priority limit order matching engine in Java, with an
 | Web showcase | Independent interactive browser simulation with order book, trades, open orders, account balances, journal, source explorer and measured results |
 
 The browser demo runs in TypeScript, not Java. It never connects to the local TCP service or PostgreSQL. The runnable reference engine was originally reconstructed from Barcot's supplied architecture; it is deliberately separate from the showcase.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Python benchmark / TCP client] --> B[Java matching engine]
+    B --> C[Price-time order book and account reservations]
+    B --> D[Bounded trade-event ring buffer]
+    D --> E[Asynchronous persistence worker]
+    E --> F[(PostgreSQL trades, journal and balances)]
+    G[Independent TypeScript browser simulator] --> H[Interactive portfolio showcase]
+```
+
+The matching thread acknowledges requests independently of database commits. The browser simulation is not connected to the Java service.
 
 ## Run the showcase
 
@@ -48,26 +82,16 @@ In another terminal, run `python benchmark.py --mode memory --warm-up 2000 --ord
 
 For the **full ledger**, [follow the PostgreSQL setup and detailed walkthrough](reference-engine/README.md). It covers the TCP protocol, Docker, inspecting the ledger, automated tests, and replicating measurements.
 
-## Measured results
-
-Six runs on a shared Linux environment, three per mode, 10,000 measured requests per run after 2,000 warm-up requests. Same synthetic traffic (seed 42), sequential TCP on localhost. Medians of individual runs:
-
-| Metric | Memory only | PostgreSQL enabled |
-| --- | ---: | ---: |
-| Completed requests/sec | 28,654 | 24,121 |
-| p50 round-trip latency (µs) | 27.32 | 34.21 |
-| p95 (µs) | 61.03 | 65.87 |
-| p99 (µs) | 121.92 | 122.34 |
-| p99.9 (µs) | 344.48 | 350.18 |
-
-Each run completed all 10,000 responses, with 8,775 accepted and 1,225 expected missing-order cancellation rejections. Each PostgreSQL run persisted 7,826 trades (including warm-up), 31,304 journal entries, and zero unbalanced trades or unreconciled accounts. Median database-mode shutdown, including draining queued writes, was 6.948 seconds. **Response throughput is not durable-commit throughput.** These are local experiments, not production claims.
-
-See [all six run summaries and methodology](reference-engine/benchmark-results.json) and the [benchmark script](reference-engine/benchmark.py).
-
 ## Scope and limitations
 
 One asset, eight funded demo accounts, one matching thread, one active TCP client, no authentication or real-money activity. The book and open-order reservations are volatile. PostgreSQL durably records committed executions and balances; a crash can lose queued fills, and restarting does not restore open orders. Graceful shutdown attempts to drain all queued events. This is a portfolio-scale system, not a production exchange.
 
+## AI-assisted development
+
+This portfolio project was developed with Lovable and ChatGPT, starting from the author's exchange architecture and requirements. AI-assisted implementation was refined around matching edge cases, account settlement, persistence and reproducible benchmarks. Automated Java, PostgreSQL, Python and TypeScript tests and GitHub Actions provide implementation checks; measured results and limitations are documented above. [AGENTS.md](AGENTS.md) records architectural constraints for coding agents.
+
+The optional AI code guide explains the fixed project source corpus using Lovable's server-side AI gateway and validated source references. It may be unavailable when gateway credits are exhausted; the exchange simulator and local Java engine do not depend on it. Local showcase setup does not require AI credentials for the simulator.
+
 ## Development
 
-This project was started with [Lovable](https://lovable.dev/projects/21dd140f-b87a-4198-86dd-cb462860dd9b). Changes to the connected branch sync back to Lovable. Keep the web app and reference engine separate and avoid rewriting published history.
+The project is connected to Lovable. Keep the web app and reference engine separate and avoid rewriting published history.
